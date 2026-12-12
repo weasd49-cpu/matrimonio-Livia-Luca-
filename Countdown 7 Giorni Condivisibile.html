@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown 7 Giorni — Condivisibile</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono per i numeri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Effetto vetro e transizioni fluide */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.75);
+        }
+        /* Nasconde scrollbar orizzontale */
+        body {
+            overflow-x: hidden;
+        }
+        /* Personalizzazione input date/time su mobile */
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            filter: invert(0.5);
+        }
+        .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-indigo-50/60 to-sky-100 dark:from-slate-950 dark:via-indigo-950/40 dark:to-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300 flex flex-col justify-between p-4 sm:p-6 md:p-8">
+
+    <!-- Header con controllo tema e badge stato -->
+    <header class="w-full max-w-3xl mx-auto flex items-center justify-between py-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                <i data-lucide="hourglass" class="w-5 h-5"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">Timer<span class="text-indigo-600 dark:text-indigo-400">Sync</span></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="toggleEditBtn" onclick="toggleSettingsPanel()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm transition-all active:scale-95">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                <span class="hidden sm:inline">Personalizza</span>
+            </button>
+            <button id="themeToggle" onclick="toggleTheme()" aria-label="Cambia tema" class="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-sm transition-all active:scale-95">
+                <i data-lucide="moon" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                <i data-lucide="sun" class="w-4 h-4 block dark:hidden text-slate-700"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-3xl mx-auto my-auto py-6 flex flex-col gap-6">
+
+        <!-- Card Principale Countdown -->
+        <section class="glass-card rounded-3xl border border-white/60 dark:border-slate-800/80 shadow-2xl shadow-indigo-950/5 dark:shadow-black/40 p-6 sm:p-10 text-center relative overflow-hidden">
+            
+            <!-- Decorazione Sfondo -->
+            <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-sky-500/10 dark:bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Badge stato live -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/60 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-5">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span id="statusText">In corso • Sincronizzato</span>
+            </div>
+
+            <!-- Titolo Evento (Editabile al click o da pannello) -->
+            <div class="mb-3 group relative inline-block max-w-full">
+                <h1 id="displayTitle" onclick="openTitleEdit()" title="Clicca per modificare il titolo" class="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors break-words px-2">
+                    Countdown di 7 Giorni
+                </h1>
+            </div>
+
+            <!-- Sottotitolo Data Scadenza -->
+            <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mb-8 flex items-center justify-center gap-1.5 flex-wrap">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-500"></i>
+                <span>Scadenza:</span>
+                <strong id="targetDateFormatted" class="font-semibold text-slate-700 dark:text-slate-200">Sabato 19 Dicembre 2026, 10:17</strong>
+            </p>
+
+            <!-- Griglia Numeri Countdown -->
+            <div id="countdownGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 mb-8">
+                <!-- Giorni -->
+                <div class="bg-white/90 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center transition-transform hover:-translate-y-0.5">
+                    <span id="days" class="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-indigo-600 dark:text-indigo-400 tracking-tighter">07</span>
+                    <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-2">Giorni</span>
+                </div>
+                <!-- Ore -->
+                <div class="bg-white/90 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center transition-transform hover:-translate-y-0.5">
+                    <span id="hours" class="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-slate-800 dark:text-slate-100 tracking-tighter">00</span>
+                    <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-2">Ore</span>
+                </div>
+                <!-- Minuti -->
+                <div class="bg-white/90 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center transition-transform hover:-translate-y-0.5">
+                    <span id="minutes" class="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-slate-800 dark:text-slate-100 tracking-tighter">00</span>
+                    <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-2">Minuti</span>
+                </div>
+                <!-- Secondi -->
+                <div class="bg-white/90 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 border border-slate-200/70 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center transition-transform hover:-translate-y-0.5">
+                    <span id="seconds" class="font-mono text-4xl sm:text-5xl md:text-6xl font-bold text-sky-600 dark:text-sky-400 tracking-tighter">00</span>
+                    <span class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 mt-2">Secondi</span>
+                </div>
+            </div>
+
+            <!-- Messaggio di Completamento (nascosto finché non scade) -->
+            <div id="completedBanner" class="hidden mb-8 p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                <div class="flex items-center justify-center gap-2 text-lg font-bold mb-1">
+                    <i data-lucide="party-popper" class="w-6 h-6"></i>
+                    <span>Tempo scaduto!</span>
+                </div>
+                <p class="text-sm opacity-90">Il conto alla rovescia per questo evento è terminato.</p>
+            </div>
+
+            <!-- Barra di avanzamento (7 giorni) -->
+            <div class="max-w-md mx-auto mb-8">
+                <div class="flex justify-between text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
+                    <span>Avanzamento</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-sky-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Azioni Principali: Condividi e Riavvia 7 giorni -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                <button onclick="shareCountdown()" class="w-full sm:w-auto flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-base shadow-lg shadow-indigo-600/25 transition-all active:scale-95 cursor-pointer">
+                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                    <span>Condividi countdown</span>
+                </button>
+
+                <button onclick="resetToSevenDaysFromNow()" class="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-sm border border-slate-200/80 dark:border-slate-700 transition-all active:scale-95 cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Avvia 7 giorni da ora</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Pannello Personalizzazione (Espandibile) -->
+        <section id="settingsPanel" class="hidden glass-card rounded-3xl border border-white/60 dark:border-slate-800/80 shadow-xl p-6 sm:p-8 transition-all">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Personalizza il tuo Countdown</span>
+                </h2>
+                <button onclick="toggleSettingsPanel()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Input Titolo -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="titleInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Titolo dell'evento</label>
+                    <input type="text" id="titleInput" maxlength="60" placeholder="Es. Lancio Progetto, Vacanze..." 
+                        class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                </div>
+
+                <!-- Input Data e Ora -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="dateInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Data e ora di fine</label>
+                    <input type="datetime-local" id="dateInput" 
+                        class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                </div>
+            </div>
+
+            <!-- Scorciatoie rapide durata -->
+            <div class="mt-5 pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Rapidi:</span>
+                    <button type="button" onclick="setQuickDuration(7)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors">+7 Giorni</button>
+                    <button type="button" onclick="setQuickDuration(3)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">+3 Giorni</button>
+                    <button type="button" onclick="setQuickDuration(1)" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">+24 Ore</button>
+                </div>
+
+                <button type="button" onclick="applyCustomSettings()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-sm font-semibold transition-all active:scale-95">
+                    Applica modifiche
+                </button>
+            </div>
+        </section>
+
+        <!-- Box Anteprima Link Condivisibile -->
+        <section class="glass-card rounded-2xl border border-white/60 dark:border-slate-800/80 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 w-full overflow-hidden">
+                <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                    <i data-lucide="link" class="w-4 h-4"></i>
+                </div>
+                <input type="text" id="shareUrlPreview" readonly 
+                    class="w-full bg-transparent text-xs sm:text-sm font-mono text-slate-600 dark:text-slate-300 focus:outline-none truncate select-all">
+            </div>
+            <button onclick="copyLinkOnly()" class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copia Link</span>
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-3xl mx-auto text-center py-3 text-xs text-slate-400 dark:text-slate-500">
+        Il link generato contiene titolo e scadenza codificati: chiunque lo apra vedrà lo stesso conto alla rovescia in tempo reale.
+    </footer>
+
+    <!-- Toast Notification (Messaggio non invasivo al posto di alert) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-2xl text-sm font-medium opacity-0 pointer-events-none translate-y-4 transition-all duration-300">
+        <i id="toastIcon" data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 dark:text-emerald-600 shrink-0"></i>
+        <span id="toastMessage">Link copiato negli appunti!</span>
+    </div>
+
+    <script>
+        // Costanti e Stato Applicazione
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+        // Data preimpostata richiesta: 19 Dicembre 2026 alle 10:17:00 (ora locale)
+        const DEFAULT_TARGET_ISO = '2026-12-19T10:17:00';
+        const DEFAULT_TITLE = 'Countdown di 7 Giorni';
+
+        let state = {
+            title: DEFAULT_TITLE,
+            endTimestamp: new Date(DEFAULT_TARGET_ISO).getTime(),
+            startTimestamp: new Date(DEFAULT_TARGET_ISO).getTime() - SEVEN_DAYS_MS
+        };
+
+        let timerInterval = null;
+
+        // Inizializzazione al caricamento della pagina
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadStateFromUrlOrDefault();
+            syncInputsWithState();
+            updateShareUrlPreview();
+            startCountdownLoop();
+            lucide.createIcons();
+        });
+
+        // Gestione Tema Chiaro/Scuro
+        function initTheme() {
+            const savedTheme = localStorage.getItem('timersync_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('timersync_theme', isDark ? 'dark' : 'light');
+        }
+
+        // Lettura parametri URL (?title=...&end=...&start=...)
+        function loadStateFromUrlOrDefault() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const urlTitle = params.get('title');
+                const urlEnd = params.get('end');
+                const urlStart = params.get('start');
+
+                if (urlTitle && urlTitle.trim() !== '') {
+                    state.title = urlTitle.trim().slice(0, 60);
+                }
+
+                if (urlEnd && !isNaN(Number(urlEnd))) {
+                    const parsedEnd = Number(urlEnd);
+                    // Verifica che sia un timestamp valido (es. dopo il 2020)
+                    if (parsedEnd > 1577836800000) {
+                        state.endTimestamp = parsedEnd;
+                        if (urlStart && !isNaN(Number(urlStart)) && Number(urlStart) < parsedEnd) {
+                            state.startTimestamp = Number(urlStart);
+                        } else {
+                            state.startTimestamp = parsedEnd - SEVEN_DAYS_MS;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Errore nel parsing dei parametri URL:', err);
+            }
+        }
+
+        // Aggiorna l'URL del browser senza ricaricare la pagina (per condivisione immediata)
+        function syncUrlWithState() {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('title', state.title);
+                url.searchParams.set('end', state.endTimestamp.toString());
+                url.searchParams.set('start', state.startTimestamp.toString());
+                window.history.replaceState({}, '', url.toString());
+                updateShareUrlPreview();
+            } catch (err) {
+                // Fallback silenzioso in ambienti sandbox restrittivi
+                updateShareUrlPreview();
+            }
+        }
+
+        // Costruisce l'URL condivisibile completo
+        function buildShareableUrl() {
+            const baseUrl = window.location.href.split('?')[0];
+            const params = new URLSearchParams();
+            params.set('title', state.title);
+            params.set('end', state.endTimestamp.toString());
+            params.set('start', state.startTimestamp.toString());
+            return `${baseUrl}?${params.toString()}`;
+        }
+
+        function updateShareUrlPreview() {
+            const previewEl = document.getElementById('shareUrlPreview');
+            if (previewEl) {
+                previewEl.value = buildShareableUrl();
+            }
+        }
+
+        // Formatta data per input datetime-local (YYYY-MM-DDTHH:mm)
+        function toLocalDateTimeString(timestamp) {
+            const d = new Date(timestamp);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // Formatta data leggibile in italiano
+        function formatItalianDate(timestamp) {
+            const d = new Date(timestamp);
+            const options = {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            const formatted = d.toLocaleDateString('it-IT', options);
+            // Capitalizza la prima lettera
+            return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        // Sincronizza UI e campi input con lo stato corrente
+        function syncInputsWithState() {
+            document.getElementById('displayTitle').textContent = state.title;
+            document.title = `${state.title} — Countdown`;
+            document.getElementById('targetDateFormatted').textContent = formatItalianDate(state.endTimestamp);
+            document.getElementById('titleInput').value = state.title;
+            document.getElementById('dateInput').value = toLocalDateTimeString(state.endTimestamp);
+        }
+
+        // Loop principale di aggiornamento ogni secondo
+        function startCountdownLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            updateCountdownDisplay();
+            timerInterval = setInterval(updateCountdownDisplay, 250);
+        }
+
+        function updateCountdownDisplay() {
+            const now = Date.now();
+            const remaining = state.endTimestamp - now;
+
+            const daysEl = document.getElementById('days');
+            const hoursEl = document.getElementById('hours');
+            const minutesEl = document.getElementById('minutes');
+            const secondsEl = document.getElementById('seconds');
+            const completedBanner = document.getElementById('completedBanner');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+
+            if (remaining <= 0) {
+                daysEl.textContent = '00';
+                hoursEl.textContent = '00';
+                minutesEl.textContent = '00';
+                secondsEl.textContent = '00';
+
+                completedBanner.classList.remove('hidden');
+                statusDot.classList.remove('bg-emerald-500', 'animate-ping');
+                statusDot.classList.add('bg-amber-500');
+                statusText.textContent = 'Completato';
+
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
+                return;
+            }
+
+            // Se attivo
+            completedBanner.classList.add('hidden');
+            statusDot.classList.add('bg-emerald-500', 'animate-ping');
+            statusDot.classList.remove('bg-amber-500');
+            statusText.textContent = 'In corso • Sincronizzato';
+
+            const totalSeconds = Math.floor(remaining / 1000);
+            const days = Math.floor(totalSeconds / (3600 * 24));
+            const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            daysEl.textContent = String(days).padStart(2, '0');
+            hoursEl.textContent = String(hours).padStart(2, '0');
+            minutesEl.textContent = String(minutes).padStart(2, '0');
+            secondsEl.textContent = String(seconds).padStart(2, '0');
+
+            // Calcolo percentuale avanzamento
+            const totalDuration = Math.max(1, state.endTimestamp - state.startTimestamp);
+            const elapsed = Math.max(0, now - state.startTimestamp);
+            const pct = Math.min(100, Math.max(0, (elapsed / totalDuration) * 100));
+            progressBar.style.width = `${pct.toFixed(1)}%`;
+            progressPercent.textContent = `${Math.floor(pct)}%`;
+        }
+
+        // Azioni Utente: Pannello Impostazioni
+        function toggleSettingsPanel() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                document.getElementById('titleInput').focus();
+            }
+        }
+
+        function openTitleEdit() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.remove('hidden');
+            const titleInput = document.getElementById('titleInput');
+            titleInput.focus();
+            titleInput.select();
+        }
+
+        function setQuickDuration(daysToAdd) {
+            const now = Date.now();
+            const newEnd = now + (daysToAdd * 24 * 60 * 60 * 1000);
+            document.getElementById('dateInput').value = toLocalDateTimeString(newEnd);
+            showToast(`Impostato a +${daysToAdd} ${daysToAdd === 1 ? 'giorno' : 'giorni'} da ora`);
+        }
+
+        function applyCustomSettings() {
+            const newTitle = document.getElementById('titleInput').value.trim();
+            const newDateVal = document.getElementById('dateInput').value;
+
+            if (!newDateVal) {
+                showToast('Seleziona una data e un\'ora valide', true);
+                return;
+            }
+
+            const parsedTimestamp = new Date(newDateVal).getTime();
+            if (isNaN(parsedTimestamp)) {
+                showToast('Formato data non valido', true);
+                return;
+            }
+
+            state.title = newTitle || DEFAULT_TITLE;
+            state.startTimestamp = Date.now();
+            state.endTimestamp = parsedTimestamp;
+
+            syncInputsWithState();
+            syncUrlWithState();
+            updateCountdownDisplay();
+            document.getElementById('settingsPanel').classList.add('hidden');
+            showToast('Countdown aggiornato e pronto da condividere!');
+        }
+
+        // Riavvia esattamente a 7 giorni da adesso
+        function resetToSevenDaysFromNow() {
+            const now = Date.now();
+            state.startTimestamp = now;
+            state.endTimestamp = now + SEVEN_DAYS_MS;
+
+            syncInputsWithState();
+            syncUrlWithState();
+            updateCountdownDisplay();
+            showToast('Nuovo countdown di 7 giorni avviato da ora!');
+        }
+
+        // Condivisione tramite Web Share API (mobile) o Copia negli Appunti
+        async function shareCountdown() {
+            const shareUrl = buildShareableUrl();
+            const shareData = {
+                title: state.title,
+                text: `Segui in diretta il conto alla rovescia "${state.title}" (scadenza: ${formatItalianDate(state.endTimestamp)}):`,
+                url: shareUrl
+            };
+
+            // Usa Web Share API se supportata su dispositivi compatibili
+            if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                }
+            }
+
+            // Fallback universale: copia negli appunti
+            copyTextToClipboard(shareUrl);
+        }
+
+        function copyLinkOnly() {
+            copyTextToClipboard(buildShareableUrl());
+        }
+
+        function copyTextToClipboard(text) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            tempInput.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                showToast('Link copiato! Invialo a chi vuoi per sincronizzare il timer.');
+            } catch (err) {
+                showToast('Impossibile copiare automaticamente. Seleziona il link qui sotto.', true);
+            } finally {
+                document.body.removeChild(tempInput);
+            }
+        }
+
+        // Gestione Notifica Toast
+        let toastTimeout = null;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            if (isError) {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = 'w-5 h-5 text-rose-400 shrink-0';
+            } else {
+                toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                toastIcon.className = 'w-5 h-5 text-emerald-400 dark:text-emerald-600 shrink-0';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
